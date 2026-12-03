@@ -4,6 +4,9 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -40,77 +43,89 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-teamly: var(--teamly);
+  --color-teamly-foreground: var(--teamly-foreground);
+  --color-teamly-muted: var(--teamly-muted);
 }
 
+/* Observatory Ink — Swiss Editorial Workbench */
 :root {
-  --primary: var(--color-blue-700);
-  --primary-foreground: var(--color-blue-50);
-  --sidebar-primary: var(--color-blue-600);
-  --sidebar-primary-foreground: var(--color-blue-50);
-  --chart-1: var(--color-blue-300);
-  --chart-2: var(--color-blue-500);
-  --chart-3: var(--color-blue-600);
-  --chart-4: var(--color-blue-700);
-  --chart-5: var(--color-blue-800);
-  --radius: 0.65rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.235 0.015 65);
+  --radius: 0.625rem;
+  --background: oklch(0.982 0.003 255);
+  --foreground: oklch(0.185 0.02 258);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.235 0.015 65);
+  --card-foreground: oklch(0.185 0.02 258);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.235 0.015 65);
-  --secondary: oklch(0.98 0.001 286.375);
-  --secondary-foreground: oklch(0.4 0.015 65);
-  --muted: oklch(0.967 0.001 286.375);
-  --muted-foreground: oklch(0.552 0.016 285.938);
-  --accent: oklch(0.967 0.001 286.375);
-  --accent-foreground: oklch(0.141 0.005 285.823);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(0.92 0.004 286.32);
-  --input: oklch(0.92 0.004 286.32);
-  --ring: oklch(0.623 0.214 259.815);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.235 0.015 65);
-  --sidebar-accent: oklch(0.967 0.001 286.375);
-  --sidebar-accent-foreground: oklch(0.141 0.005 285.823);
-  --sidebar-border: oklch(0.92 0.004 286.32);
-  --sidebar-ring: oklch(0.623 0.214 259.815);
+  --popover-foreground: oklch(0.185 0.02 258);
+  /* Signature Observatory Cobalt (#2554D9) */
+  --primary: oklch(0.505 0.21 262);
+  --primary-foreground: oklch(0.99 0.005 262);
+  --secondary: oklch(0.955 0.006 255);
+  --secondary-foreground: oklch(0.24 0.02 258);
+  --muted: oklch(0.955 0.005 255);
+  --muted-foreground: oklch(0.49 0.018 256);
+  --accent: oklch(0.945 0.015 260);
+  --accent-foreground: oklch(0.22 0.04 262);
+  --destructive: oklch(0.57 0.22 25);
+  --destructive-foreground: oklch(0.99 0 0);
+  --border: oklch(0.905 0.007 256);
+  --input: oklch(0.905 0.007 256);
+  --ring: oklch(0.505 0.21 262);
+  --chart-1: oklch(0.505 0.21 262);
+  --chart-2: oklch(0.61 0.155 162);
+  --chart-3: oklch(0.69 0.16 68);
+  --chart-4: oklch(0.58 0.16 218);
+  --chart-5: oklch(0.56 0.18 18);
+  --sidebar: oklch(0.992 0.002 255);
+  --sidebar-foreground: oklch(0.23 0.02 258);
+  --sidebar-primary: oklch(0.505 0.21 262);
+  --sidebar-primary-foreground: oklch(0.99 0.005 262);
+  --sidebar-accent: oklch(0.95 0.015 260);
+  --sidebar-accent-foreground: oklch(0.2 0.04 262);
+  --sidebar-border: oklch(0.91 0.006 256);
+  --sidebar-ring: oklch(0.505 0.21 262);
+  /* Teamly Signature Cyan/Turquoise Accent (#0891B2) */
+  --teamly: oklch(0.58 0.13 212);
+  --teamly-foreground: oklch(0.99 0.005 212);
+  --teamly-muted: oklch(0.945 0.025 210);
 }
 
 .dark {
-  --primary: var(--color-blue-700);
-  --primary-foreground: var(--color-blue-50);
-  --sidebar-primary: var(--color-blue-500);
-  --sidebar-primary-foreground: var(--color-blue-50);
-  --background: oklch(0.141 0.005 285.823);
-  --foreground: oklch(0.85 0.005 65);
-  --card: oklch(0.21 0.006 285.885);
-  --card-foreground: oklch(0.85 0.005 65);
-  --popover: oklch(0.21 0.006 285.885);
-  --popover-foreground: oklch(0.85 0.005 65);
-  --secondary: oklch(0.24 0.006 286.033);
-  --secondary-foreground: oklch(0.7 0.005 65);
-  --muted: oklch(0.274 0.006 286.033);
-  --muted-foreground: oklch(0.705 0.015 286.067);
-  --accent: oklch(0.274 0.006 286.033);
-  --accent-foreground:  oklch(0.92 0.005 65);
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.488 0.243 264.376);
-  --chart-1: var(--color-blue-300);
-  --chart-2: var(--color-blue-500);
-  --chart-3: var(--color-blue-600);
-  --chart-4: var(--color-blue-700);
-  --chart-5: var(--color-blue-800);
-  --sidebar: oklch(0.21 0.006 285.885);
-  --sidebar-foreground: oklch(0.85 0.005 65);
-  --sidebar-accent: oklch(0.274 0.006 286.033);
-  --sidebar-accent-foreground:  oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.488 0.243 264.376);
+  --background: oklch(0.145 0.014 258);
+  --foreground: oklch(0.935 0.006 255);
+  --card: oklch(0.185 0.016 258);
+  --card-foreground: oklch(0.935 0.006 255);
+  --popover: oklch(0.19 0.016 258);
+  --popover-foreground: oklch(0.935 0.006 255);
+  --primary: oklch(0.63 0.19 260);
+  --primary-foreground: oklch(0.13 0.015 258);
+  --secondary: oklch(0.23 0.016 258);
+  --secondary-foreground: oklch(0.88 0.008 255);
+  --muted: oklch(0.23 0.015 258);
+  --muted-foreground: oklch(0.68 0.015 255);
+  --accent: oklch(0.26 0.028 260);
+  --accent-foreground: oklch(0.94 0.01 260);
+  --destructive: oklch(0.63 0.21 25);
+  --destructive-foreground: oklch(0.98 0 0);
+  --border: oklch(0.28 0.015 258);
+  --input: oklch(0.28 0.015 258);
+  --ring: oklch(0.63 0.19 260);
+  --chart-1: oklch(0.63 0.19 260);
+  --chart-2: oklch(0.68 0.155 162);
+  --chart-3: oklch(0.75 0.15 70);
+  --chart-4: oklch(0.66 0.15 215);
+  --chart-5: oklch(0.66 0.18 20);
+  --sidebar: oklch(0.165 0.015 258);
+  --sidebar-foreground: oklch(0.9 0.008 255);
+  --sidebar-primary: oklch(0.63 0.19 260);
+  --sidebar-primary-foreground: oklch(0.13 0.015 258);
+  --sidebar-accent: oklch(0.24 0.022 260);
+  --sidebar-accent-foreground: oklch(0.95 0.008 260);
+  --sidebar-border: oklch(0.26 0.015 258);
+  --sidebar-ring: oklch(0.63 0.19 260);
+  --teamly: oklch(0.71 0.135 206);
+  --teamly-foreground: oklch(0.14 0.02 215);
+  --teamly-muted: oklch(0.24 0.038 212);
 }
 
 @layer base {
@@ -118,7 +133,11 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
   }
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
@@ -133,45 +152,25 @@
   }
 }
 
-@layer components {
-  /**
-   * Custom container utility that centers content and adds responsive padding.
-   *
-   * This overrides Tailwind's default container behavior to:
-   * - Auto-center content (mx-auto)
-   * - Add responsive horizontal padding
-   * - Set max-width for large screens
-   *
-   * Usage: <div className="container">...</div>
-   *
-   * For custom widths, use max-w-* utilities directly:
-   * <div className="max-w-6xl mx-auto px-4">...</div>
-   */
-  .container {
-    width: 100%;
-    margin-left: auto;
-    margin-right: auto;
-    padding-left: 1rem; /* 16px - mobile padding */
-    padding-right: 1rem;
-  }
+.font-telemetry {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
 
-  .flex {
-    min-height: 0;
-    min-width: 0;
+/* Clean Print / PDF Export Layout for Vault & Export Center */
+@media print {
+  .no-print {
+    display: none !important;
   }
-
-  @media (min-width: 640px) {
-    .container {
-      padding-left: 1.5rem; /* 24px - tablet padding */
-      padding-right: 1.5rem;
-    }
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
   }
-
-  @media (min-width: 1024px) {
-    .container {
-      padding-left: 2rem; /* 32px - desktop padding */
-      padding-right: 2rem;
-      max-width: 1280px; /* Standard content width */
-    }
+  .print-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
   }
 }

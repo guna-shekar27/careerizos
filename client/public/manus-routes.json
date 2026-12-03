@@ -1,0 +1,30 @@
+{
+  "routes": [
+    { "path": "/", "title": "CareerizOS Command Dashboard" },
+    { "path": "/discover", "title": "Discover Career" },
+    { "path": "/roadmap", "title": "Dynamic Roadmap" },
+    { "path": "/learn", "title": "Learn & Upskill" },
+    { "path": "/studio", "title": "Build Studio" },
+    { "path": "/opportunities", "title": "Opportunities Radar" },
+    { "path": "/identity", "title": "Identity Builder" },
+    { "path": "/internships", "title": "Internships & Jobs" },
+    { "path": "/agent", "title": "AI Career Agent" },
+    { "path": "/interview", "title": "Mock Interview" },
+    { "path": "/accounts", "title": "Account Manager" },
+    { "path": "/notifications", "title": "Notifications & Plan" },
+    { "path": "/vault", "title": "Vault & Export" },
+    { "path": "/settings", "title": "Settings & Health" },
+    { "path": "/teamly", "title": "Teamly Overview" },
+    { "path": "/teamly/profile", "title": "Collaboration Profile" },
+    { "path": "/teamly/discover", "title": "Discover People" },
+    { "path": "/teamly/find-team", "title": "Find a Team" },
+    { "path": "/teamly/teams", "title": "My Teams" },
+    { "path": "/teamly/workspace", "title": "Project Workspace" },
+    { "path": "/teamly/workspace/:projectId", "title": "Project Workspace Detail" },
+    { "path": "/teamly/hackathons", "title": "Hackathon Teams" },
+    { "path": "/teamly/learning", "title": "Collaborative Learning" },
+    { "path": "/teamly/messages", "title": "Team Messages" },
+    { "path": "/teamly/contributions", "title": "Activity & Contributions" },
+    { "path": "/teamly/agent", "title": "Team AI Agent" }
+  ]
+}
