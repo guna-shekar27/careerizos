@@ -7,6 +7,8 @@ import {
   computeReadiness,
   computeRoleMatch,
   computeSkillGaps,
+  computeSmartNextStep,
+  daysUntil,
   type DiscoverAssessment,
 } from "../shared/careeros";
 import { createSeedAccounts } from "../client/src/data/seedAccounts";
@@ -95,6 +97,86 @@ describe("CareerOS seed accounts, domain schemas & readiness engine", () => {
       priya.roles[0].requiredSkills.length
     );
   });
+
+  it("computes deterministic 6-part Smart Next Step across urgent deadlines, skill gaps, projects, milestones, and interview fallback", () => {
+    const [, priya] = createSeedAccounts();
+
+    // 1. Urgent saved opportunity deadline (within 5 days) takes top priority
+    const soonIso = new Date(Date.now() + 4 * 24 * 60 * 60 * 1000).toISOString();
+    const urgentAcc = {
+      ...priya,
+      opportunities: [
+        {
+          ...priya.opportunities[0],
+          savedReminder: true,
+          deadlineIso: soonIso,
+        },
+      ],
+    };
+    const urgentStep = computeSmartNextStep(urgentAcc);
+    expect(urgentStep.category).toBe("opportunity");
+    expect(urgentStep.actionRoute).toBe("/opportunities");
+    expect(urgentStep.what.length).toBeGreaterThan(10);
+    expect(urgentStep.why.length).toBeGreaterThan(10);
+    expect(urgentStep.prerequisite.length).toBeGreaterThan(5);
+    expect(urgentStep.estimatedEffort.length).toBeGreaterThan(3);
+    expect(urgentStep.expectedOutcome.length).toBeGreaterThan(10);
+
+    // 2. Critical skill gap >= 20 takes priority when no urgent deadline exists
+    const noUrgentOpps = priya.opportunities.map(o => ({ ...o, savedReminder: false }));
+    const gapAcc = {
+      ...priya,
+      opportunities: noUrgentOpps,
+      skills: [],
+    };
+    const gapStep = computeSmartNextStep(gapAcc);
+    expect(gapStep.category).toBe("skill_gap");
+    expect(gapStep.actionRoute).toBe("/learn");
+
+    // 3. When skills are met and an in-progress project exists, prioritizes project milestone
+    const metSkills = priya.activeCareerGoal.requiredSkills.map(r => ({
+      name: r.name,
+      level: 100,
+      category: r.category,
+    }));
+    const projAcc = {
+      ...priya,
+      opportunities: noUrgentOpps,
+      skills: metSkills,
+      projects: priya.projects.map((p, i) => ({
+        ...p,
+        status: i === 0 ? ("in_progress" as const) : ("completed" as const),
+      })),
+    };
+    const projStep = computeSmartNextStep(projAcc);
+    expect(projStep.category).toBe("project");
+    expect(projStep.actionRoute).toBe("/studio");
+
+    // 4. When all projects & milestones & skills are done, recommends mock interview
+    const doneAcc = {
+      ...priya,
+      opportunities: noUrgentOpps,
+      skills: metSkills,
+      projects: priya.projects.map(p => ({ ...p, status: "completed" as const })),
+      roadmap: priya.roadmap.map(m => ({ ...m, completed: true })),
+    };
+    const interviewStep = computeSmartNextStep(doneAcc);
+    expect(interviewStep.category).toBe("interview");
+    expect(interviewStep.actionRoute).toBe("/interview");
+  });
+
+  it("handles daysUntil and partial skill-token matching edge cases cleanly", () => {
+    expect(daysUntil("invalid-date")).toBe(30);
+    const tomorrow = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString();
+    expect(daysUntil(tomorrow)).toBeGreaterThanOrEqual(1);
+
+    const [, priya] = createSeedAccounts();
+    const emptyRole = { ...priya.roles[0], requiredSkills: [] };
+    const emptyMatch = computeRoleMatch(priya, emptyRole);
+    expect(emptyMatch.matchPct).toBeGreaterThanOrEqual(15);
+    expect(emptyMatch.matchPct).toBeLessThanOrEqual(99);
+    expect(emptyMatch.missingSkills).toEqual([]);
+  });
 });
 
 describe("CareerOS strict Zod AI schemas & anti-hallucination fallbacks", () => {
@@ -180,6 +262,35 @@ describe("CareerOS public tRPC procedures & security hygiene", () => {
     expect(chatRes.provider).toBe("deterministic_fallback");
     expect(chatRes.data.reply.length).toBeGreaterThan(20);
     expect(chatRes.data.suggestedActions.length).toBeGreaterThan(0);
+
+    // Verify weekly plan endpoint works in deterministic fallback
+    const planRes = await caller.ai.generateWeeklyPlan({
+      snapshot: snap,
+      aiSettings: {
+        userGeminiApiKey: "",
+        tone: "direct_coach",
+        detailLevel: "concise",
+        strictGrounding: true,
+        forceFallbackMode: true,
+      },
+    });
+    expect(planRes.provider).toBe("deterministic_fallback");
+    expect(planRes.data.days.length).toBeGreaterThanOrEqual(5);
+
+    // Reject empty/invalid chat message via Zod input validation
+    await expect(
+      caller.ai.agentChat({
+        snapshot: snap,
+        message: "",
+        aiSettings: {
+          userGeminiApiKey: "",
+          tone: "encouraging_mentor",
+          detailLevel: "balanced",
+          strictGrounding: true,
+          forceFallbackMode: true,
+        },
+      })
+    ).rejects.toThrow();
   });
 
   it("contains zero hardcoded Gemini or OpenAI API keys across source files", () => {

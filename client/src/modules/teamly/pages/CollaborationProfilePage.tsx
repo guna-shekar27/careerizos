@@ -301,6 +301,7 @@ export default function CollaborationProfilePage() {
                     className="sm:col-span-2 h-8 text-xs"
                   />
                   <select
+                    aria-label="Technical skill category"
                     value={newSkillCategory}
                     onChange={e =>
                       setNewSkillCategory(e.target.value as TechnicalSkill["category"])
@@ -315,6 +316,7 @@ export default function CollaborationProfilePage() {
                   </select>
                   <div className="flex gap-1.5">
                     <select
+                      aria-label="Technical skill proficiency level"
                       value={newSkillLevel}
                       onChange={e =>
                         setNewSkillLevel(e.target.value as TechnicalSkill["level"])
@@ -325,7 +327,7 @@ export default function CollaborationProfilePage() {
                       <option value="Intermediate">Intermediate</option>
                       <option value="Advanced">Advanced</option>
                     </select>
-                    <Button type="button" size="sm" variant="outline" className="h-8 px-2" onClick={addTechSkill}>
+                    <Button type="button" size="sm" variant="outline" className="h-8 px-2" aria-label="Add technical skill" onClick={addTechSkill}>
                       <Plus className="h-3.5 w-3.5" />
                     </Button>
                   </div>
@@ -345,6 +347,7 @@ export default function CollaborationProfilePage() {
                         </Badge>
                         <button
                           type="button"
+                          aria-label={`Remove ${sk.name}`}
                           onClick={() =>
                             setNonTechnicalSkills(prev => prev.filter((_, i) => i !== idx))
                           }
@@ -363,6 +366,7 @@ export default function CollaborationProfilePage() {
                       className="h-8 text-xs flex-1"
                     />
                     <select
+                      aria-label="Non-technical skill proficiency level"
                       value={newNonTechLevel}
                       onChange={e =>
                         setNewNonTechLevel(e.target.value as NonTechnicalSkill["level"])
@@ -373,7 +377,7 @@ export default function CollaborationProfilePage() {
                       <option value="Intermediate">Intermediate</option>
                       <option value="Advanced">Advanced</option>
                     </select>
-                    <Button type="button" size="sm" variant="outline" className="h-8 px-2.5" onClick={addNonTechSkill}>
+                    <Button type="button" size="sm" variant="outline" className="h-8 px-2.5" aria-label="Add non-technical skill" onClick={addNonTechSkill}>
                       <Plus className="h-3.5 w-3.5" />
                     </Button>
                   </div>
@@ -389,6 +393,7 @@ export default function CollaborationProfilePage() {
                 <div className="space-y-1">
                   <Label className="text-xs">Experience Level</Label>
                   <select
+                    aria-label="Experience level"
                     value={experienceLevel}
                     onChange={e =>
                       setExperienceLevel(e.target.value as "Beginner" | "Intermediate" | "Advanced")
@@ -403,6 +408,7 @@ export default function CollaborationProfilePage() {
                 <div className="space-y-1">
                   <Label className="text-xs">Collaboration Mode</Label>
                   <select
+                    aria-label="Collaboration mode"
                     value={collaborationMode}
                     onChange={e =>
                       setCollaborationMode(e.target.value as "Remote" | "Offline" | "Hybrid")
@@ -427,6 +433,7 @@ export default function CollaborationProfilePage() {
                 <div className="space-y-1">
                   <Label className="text-xs">Leadership Preference</Label>
                   <select
+                    aria-label="Leadership preference"
                     value={leadershipPreference}
                     onChange={e =>
                       setLeadershipPreference(

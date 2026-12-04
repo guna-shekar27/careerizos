@@ -1,4 +1,15 @@
 import { describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
+import { getDb } from "./db";
+import {
+  projectTasks,
+  studyGroupMembers,
+  studyGroups,
+  studyResources,
+  taskComments,
+  teamActivityLogs,
+  teamNotifications,
+} from "../drizzle/schema";
 import {
   canManageTeam,
   canRemoveOrTransfer,
@@ -373,5 +384,181 @@ describe("Teamly live MySQL tRPC procedures (Demo Mode read verification)", () =
       ).rejects.toThrow(/restricted to teams you belong to/);
     },
     15000
+  );
+
+  it(
+    "enforces task assignee membership, non-member rejection, and full task lifecycle CRUD with isolated cleanup",
+    async () => {
+      const caller = createTestCaller();
+      const db = await getDb();
+      let createdTaskId: string | null = null;
+
+      try {
+        // Non-member cannot create tasks
+        await expect(
+          caller.teamly.createTask({
+            projectId: "proj-healthcare-ai",
+            actorStudentId: "demo-devika",
+            title: "Unauthorized task",
+            dueDateIso: "2026-12-25",
+          })
+        ).rejects.toThrow(/member/i);
+
+        // Assigning a task to a non-team-member must be rejected
+        await expect(
+          caller.teamly.createTask({
+            projectId: "proj-healthcare-ai",
+            actorStudentId: "demo-aarav",
+            title: "Invalid assignee task",
+            assigneeStudentId: "demo-devika",
+            dueDateIso: "2026-12-25",
+          })
+        ).rejects.toThrow(/active members of this team/i);
+
+        // Valid task creation assigned to an active teammate succeeds
+        const created = await caller.teamly.createTask({
+          projectId: "proj-healthcare-ai",
+          actorStudentId: "demo-aarav",
+          title: "[TEST] Verify Kanban persistence",
+          description: "Isolated integration test task",
+          assigneeStudentId: "demo-riya",
+          priority: "high",
+          status: "todo",
+          dueDateIso: "2026-12-25",
+          estimatedHours: 2,
+        });
+        createdTaskId = created.id;
+        expect(created.title).toBe("[TEST] Verify Kanban persistence");
+        expect(created.assigneeStudentId).toBe("demo-riya");
+
+        // Updating task to assign a non-member is also rejected
+        await expect(
+          caller.teamly.updateTask({
+            taskId: created.id,
+            actorStudentId: "demo-aarav",
+            assigneeStudentId: "demo-devika",
+          })
+        ).rejects.toThrow(/active members of this team/i);
+
+        // Valid status transition todo -> completed persists
+        const updated = await caller.teamly.updateTask({
+          taskId: created.id,
+          actorStudentId: "demo-riya",
+          status: "completed",
+        });
+        expect(updated.status).toBe("completed");
+      } finally {
+        if (db && createdTaskId) {
+          await db.delete(taskComments).where(eq(taskComments.taskId, createdTaskId));
+          await db.delete(projectTasks).where(eq(projectTasks.id, createdTaskId));
+          await db
+            .delete(teamActivityLogs)
+            .where(eq(teamActivityLogs.summary, 'Created task "[TEST] Verify Kanban persistence"'));
+          await db
+            .delete(teamNotifications)
+            .where(eq(teamNotifications.title, "Task assigned: [TEST] Verify Kanban persistence"));
+        }
+      }
+    },
+    20000
+  );
+
+  it(
+    "enforces study-group membership gates, safe URL validation, and peer-feedback anti-abuse with isolated cleanup",
+    async () => {
+      const caller = createTestCaller();
+      const db = await getDb();
+      let createdGroupId: string | null = null;
+
+      try {
+        // Create isolated study group owned by demo-aarav
+        const group = await caller.teamly.createStudyGroup({
+          creatorStudentId: "demo-aarav",
+          name: "[TEST] Isolated Security Study Pod",
+          topicCategory: "System Design",
+          description: "Temporary automated integration test study group.",
+          weeklyTarget: "2 architecture drills per week",
+          collaborationMode: "Remote",
+        });
+        createdGroupId = group.id;
+
+        // Non-member cannot share resources before joining
+        await expect(
+          caller.teamly.addStudyResource({
+            groupId: createdGroupId,
+            authorStudentId: "demo-devika",
+            title: "Unauthorized Link",
+            resourceType: "article",
+            urlOrContent: "https://example.com/guide",
+          })
+        ).rejects.toThrow(/Join this study group/i);
+
+        // Join the study group as demo-devika
+        const joined = await caller.teamly.joinOrLeaveStudyGroup({
+          groupId: createdGroupId,
+          studentId: "demo-devika",
+        });
+        expect(joined.joined).toBe(true);
+
+        // Unsafe javascript: protocol must be rejected even for members
+        await expect(
+          caller.teamly.addStudyResource({
+            groupId: createdGroupId,
+            authorStudentId: "demo-devika",
+            title: "Malicious Payload",
+            resourceType: "article",
+            urlOrContent: "javascript:alert(1)",
+          })
+        ).rejects.toThrow(/Unsafe URL protocol/i);
+
+        // Safe https resource succeeds for member
+        const res = await caller.teamly.addStudyResource({
+          groupId: createdGroupId,
+          authorStudentId: "demo-devika",
+          title: "Distributed Systems Primer",
+          resourceType: "article",
+          urlOrContent: "https://example.com/distributed-systems",
+        });
+        expect(res.id).toBeTruthy();
+
+        // Peer feedback anti-abuse: self-feedback and non-teammate feedback rejected
+        await expect(
+          caller.teamly.submitPeerFeedback({
+            teamId: "team-ai-innovators",
+            projectId: "proj-healthcare-ai",
+            fromStudentId: "demo-aarav",
+            toStudentId: "demo-aarav",
+            technical: 5,
+            collaboration: 5,
+            communication: 5,
+            reliability: 5,
+            problemSolving: 5,
+            comment: "Self praise should never be permitted.",
+          })
+        ).rejects.toThrow(/yourself/i);
+
+        await expect(
+          caller.teamly.submitPeerFeedback({
+            teamId: "team-ai-innovators",
+            projectId: "proj-healthcare-ai",
+            fromStudentId: "demo-aarav",
+            toStudentId: "demo-devika",
+            technical: 4,
+            collaboration: 4,
+            communication: 4,
+            reliability: 4,
+            problemSolving: 4,
+            comment: "Cross-team feedback must be rejected.",
+          })
+        ).rejects.toThrow(/teammates on the same project/i);
+      } finally {
+        if (db && createdGroupId) {
+          await db.delete(studyResources).where(eq(studyResources.groupId, createdGroupId));
+          await db.delete(studyGroupMembers).where(eq(studyGroupMembers.groupId, createdGroupId));
+          await db.delete(studyGroups).where(eq(studyGroups.id, createdGroupId));
+        }
+      }
+    },
+    20000
   );
 });

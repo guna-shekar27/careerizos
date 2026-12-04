@@ -13,7 +13,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { EDUCATION_STAGE_LABELS, daysUntil } from "@shared/careeros";
+import { EDUCATION_STAGE_LABELS, computeSmartNextStep, daysUntil } from "@shared/careeros";
 import { useCareerOS } from "@/contexts/CareerOSContext";
 import { AccountAvatar, ReadinessRing } from "@/components/CareerOSLogo";
 import { PinUnlockDialog } from "@/components/AccountSwitcherModal";
@@ -71,6 +71,8 @@ export default function DashboardPage() {
       })),
     [skillGaps]
   );
+
+  const smartNextStep = useMemo(() => computeSmartNextStep(activeAccount), [activeAccount]);
 
   const nextBestActions = useMemo(() => {
     const actions: Array<{
@@ -385,6 +387,44 @@ export default function DashboardPage() {
 
       {/* Next Best Actions Row */}
       <section className="space-y-3">
+        {/* Deterministic 6-Part Smart Next Step Card */}
+        <Card className="border-primary/30 bg-primary/[0.03]">
+          <CardContent className="p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div className="space-y-1.5 min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge className="text-[10px] font-semibold">Smart Next Step</Badge>
+                <span className="text-[11px] font-medium text-muted-foreground">
+                  Est. effort: {smartNextStep.estimatedEffort}
+                </span>
+              </div>
+              <h2 className="text-sm sm:text-base font-semibold text-foreground">
+                {smartNextStep.what}
+              </h2>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                {smartNextStep.why}
+              </p>
+              <div className="flex flex-wrap gap-x-5 gap-y-1 pt-1 text-[11px] text-muted-foreground">
+                <span>
+                  <strong className="text-foreground">Prerequisite:</strong>{" "}
+                  {smartNextStep.prerequisite}
+                </span>
+                <span>
+                  <strong className="text-foreground">Expected outcome:</strong>{" "}
+                  {smartNextStep.expectedOutcome}
+                </span>
+              </div>
+            </div>
+            <Button
+              size="sm"
+              className="shrink-0 gap-1.5"
+              onClick={() => setLocation(smartNextStep.actionRoute)}
+            >
+              {smartNextStep.actionLabel}
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Button>
+          </CardContent>
+        </Card>
+
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-primary" />
@@ -464,7 +504,13 @@ export default function DashboardPage() {
             </Button>
           </CardHeader>
           <CardContent className="pt-2">
-            <div className="h-[260px] w-full">
+            <div
+              className="h-[260px] w-full"
+              role="img"
+              aria-label={`Skill gap bar chart for ${activeAccount.activeCareerGoal.title}: ${skillGaps
+                .map(g => `${g.skillName} at ${g.currentLevel}% of ${g.targetLevel}% target`)
+                .join(", ")}`}
+            >
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} margin={{ top: 8, right: 12, left: -18, bottom: 8 }}>
                   <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.25} />

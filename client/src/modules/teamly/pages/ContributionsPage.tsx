@@ -268,7 +268,13 @@ export default function ContributionsPage() {
                   Reflects real persisted tasks to help spot workload imbalances — never ranked as a vanity leaderboard.
                 </CardDescription>
               </CardHeader>
-              <CardContent className="h-64">
+              <CardContent
+                className="h-64"
+                role="img"
+                aria-label={`Team work distribution bar chart: ${data.teamSummary.memberBreakdown
+                  .map(m => `${m.displayName} ${m.completedCount} completed of ${m.assignedCount} assigned`)
+                  .join(", ")}`}
+              >
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={data.teamSummary.memberBreakdown}>
                     <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
@@ -335,6 +341,7 @@ export default function ContributionsPage() {
                       <div className="space-y-1">
                         <Label className="text-xs">Teammate</Label>
                         <select
+                          aria-label="Select teammate for feedback"
                           value={fbTargetId || peers[0]?.studentId || ""}
                           onChange={e => setFbTargetId(e.target.value)}
                           className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
@@ -349,6 +356,7 @@ export default function ContributionsPage() {
                       <div className="space-y-1">
                         <Label className="text-xs">Project Context</Label>
                         <select
+                          aria-label="Select project context for feedback"
                           value={fbProjectId || data.teamSummary.projects[0]?.id || ""}
                           onChange={e => setFbProjectId(e.target.value)}
                           className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs"
@@ -375,6 +383,7 @@ export default function ContributionsPage() {
                         <div key={key} className="space-y-1">
                           <Label className="text-[10px]">{label}</Label>
                           <select
+                            aria-label={`${label} rating out of 5`}
                             value={ratings[key]}
                             onChange={e =>
                               setRatings(prev => ({ ...prev, [key]: Number(e.target.value) }))

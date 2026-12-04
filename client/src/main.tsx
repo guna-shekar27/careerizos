@@ -1,12 +1,24 @@
 import { trpc } from "@/lib/trpc";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { httpBatchLink } from "@trpc/client";
 import { createRoot } from "react-dom/client";
+import { toast } from "sonner";
 import superjson from "superjson";
 import App from "./App";
 import "./index.css";
 
 const queryClient = new QueryClient({
+  mutationCache: new MutationCache({
+    onError: (error, _variables, _context, mutation) => {
+      if (!mutation.options.onError) {
+        const message =
+          error instanceof Error && error.message
+            ? error.message
+            : "Something went wrong. Please retry.";
+        toast.error(message);
+      }
+    },
+  }),
   defaultOptions: {
     queries: {
       retry: 1,

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -123,6 +123,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [createAccOpen, setCreateAccOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileMenuOpen]);
   const [pinTarget, setPinTarget] = useState<{
     id: string;
     name: string;
@@ -169,6 +178,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             key={item.route}
             href={item.route}
             onClick={() => setMobileMenuOpen(false)}
+            aria-current={active ? "page" : undefined}
             className={`group flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors ${
               active
                 ? isTeamlyItem
@@ -212,8 +222,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen flex bg-background text-foreground">
+      <a href="#main-content" className="skip-to-main">
+        Skip to main content
+      </a>
       {/* Desktop Sidebar */}
       <aside
+        aria-label="Workspace sidebar"
         className={`no-print hidden lg:flex flex-col border-r border-sidebar-border bg-sidebar sticky top-0 h-screen transition-all duration-200 ${
           collapsed ? "w-[68px]" : "w-[248px]"
         }`}
@@ -237,7 +251,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-2 py-2 space-y-1">
+        <nav aria-label="Primary navigation" className="flex-1 overflow-y-auto px-2 py-2 space-y-1">
           {renderNavSection("Core Intelligence (1–8)", CORE_MODULES)}
           {renderNavSection("Teamly Collaboration", TEAMLY_MODULES)}
           {renderNavSection("AI & Workspace (9–14)", WORKSPACE_MODULES)}
@@ -278,19 +292,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             className="fixed inset-0 bg-black/45 backdrop-blur-[1px]"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="relative z-10 w-[268px] max-w-[85vw] bg-sidebar border-r border-sidebar-border h-full flex flex-col">
+          <aside
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mobile navigation menu"
+            className="relative z-10 w-[268px] max-w-[85vw] bg-sidebar border-r border-sidebar-border h-full flex flex-col"
+          >
             <div className="h-14 flex items-center justify-between px-4 border-b border-sidebar-border">
               <CareerOSLogo />
               <Button
                 variant="ghost"
                 size="icon"
                 className="h-8 w-8"
+                aria-label="Close navigation menu"
                 onClick={() => setMobileMenuOpen(false)}
               >
                 <X className="h-4 w-4" />
               </Button>
             </div>
-            <nav className="flex-1 overflow-y-auto px-2.5 py-2 space-y-1">
+            <nav aria-label="Mobile navigation" className="flex-1 overflow-y-auto px-2.5 py-2 space-y-1">
               {renderNavSection("Core Intelligence (1–8)", CORE_MODULES)}
               {renderNavSection("Teamly Collaboration", TEAMLY_MODULES)}
               {renderNavSection("AI & Workspace (9–14)", WORKSPACE_MODULES)}
@@ -571,7 +591,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
 
         {/* Active Module Content */}
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 max-w-[1440px] w-full mx-auto">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="flex-1 px-4 sm:px-6 lg:px-8 py-6 max-w-[1440px] w-full mx-auto focus:outline-none"
+        >
           {children}
         </main>
       </div>

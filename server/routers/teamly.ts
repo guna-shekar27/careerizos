@@ -1973,6 +1973,16 @@ export const teamlyRouter = router({
       if (!project) throw new TRPCError({ code: "NOT_FOUND", message: "Project not found" });
       await requireTeamMembership(db, project.teamId, input.actorStudentId);
 
+      if (input.assigneeStudentId) {
+        const assigneeMember = await getMemberRecord(db, project.teamId, input.assigneeStudentId);
+        if (!assigneeMember) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "Tasks can only be assigned to active members of this team.",
+          });
+        }
+      }
+
       const existingInCol = await db
         .select()
         .from(projectTasks)
@@ -2047,6 +2057,16 @@ export const teamlyRouter = router({
         .limit(1);
       if (!task) throw new TRPCError({ code: "NOT_FOUND", message: "Task not found" });
       await requireTeamMembership(db, task.teamId, input.actorStudentId);
+
+      if (input.assigneeStudentId) {
+        const assigneeMember = await getMemberRecord(db, task.teamId, input.assigneeStudentId);
+        if (!assigneeMember) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "Tasks can only be assigned to active members of this team.",
+          });
+        }
+      }
 
       const { taskId, actorStudentId, ...patch } = input;
       await db.update(projectTasks).set(patch).where(eq(projectTasks.id, taskId));
@@ -2867,6 +2887,23 @@ export const teamlyRouter = router({
         .limit(1);
       if (!ch) throw new TRPCError({ code: "NOT_FOUND", message: "Challenge not found" });
 
+      const sgMember = await db
+        .select()
+        .from(studyGroupMembers)
+        .where(
+          and(
+            eq(studyGroupMembers.groupId, ch.groupId),
+            eq(studyGroupMembers.studentId, input.studentId)
+          )
+        )
+        .limit(1);
+      if (sgMember.length === 0) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Join this study group before tracking challenge completions.",
+        });
+      }
+
       const set = new Set(ch.completedByStudentIds);
       if (set.has(input.studentId)) set.delete(input.studentId);
       else set.add(input.studentId);
@@ -2892,6 +2929,29 @@ export const teamlyRouter = router({
     )
     .mutation(async ({ input }) => {
       const db = await requireDb();
+      const sgMember = await db
+        .select()
+        .from(studyGroupMembers)
+        .where(
+          and(
+            eq(studyGroupMembers.groupId, input.groupId),
+            eq(studyGroupMembers.studentId, input.authorStudentId)
+          )
+        )
+        .limit(1);
+      if (sgMember.length === 0) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Join this study group before sharing resources.",
+        });
+      }
+      const trimmedContent = input.urlOrContent.trim();
+      if (/^(javascript|data|vbscript):/i.test(trimmedContent)) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Unsafe URL protocol is not allowed.",
+        });
+      }
       const id = makeId("sr");
       await db.insert(studyResources).values({
         id,
@@ -2899,7 +2959,7 @@ export const teamlyRouter = router({
         authorStudentId: input.authorStudentId,
         title: input.title.trim(),
         resourceType: input.resourceType,
-        urlOrContent: input.urlOrContent.trim(),
+        urlOrContent: trimmedContent,
         peerReviews: [],
       });
       return { id };
@@ -2922,6 +2982,22 @@ export const teamlyRouter = router({
         .where(eq(studyResources.id, input.resourceId))
         .limit(1);
       if (!res) throw new TRPCError({ code: "NOT_FOUND", message: "Resource not found" });
+      const sgMember = await db
+        .select()
+        .from(studyGroupMembers)
+        .where(
+          and(
+            eq(studyGroupMembers.groupId, res.groupId),
+            eq(studyGroupMembers.studentId, input.authorStudentId)
+          )
+        )
+        .limit(1);
+      if (sgMember.length === 0) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Join this study group before posting peer review notes.",
+        });
+      }
       const nextReviews = [
         ...res.peerReviews,
         {

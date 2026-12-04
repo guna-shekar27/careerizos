@@ -154,7 +154,13 @@ export default function LearnPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="h-[230px] w-full">
+            <div
+              className="h-[230px] w-full"
+              role="img"
+              aria-label={`Skill gap comparison chart for ${activeAccount.activeCareerGoal.title}: ${skillGaps
+                .map(g => `${g.skillName} ${g.currentLevel}% of ${g.targetLevel}%`)
+                .join(", ")}`}
+            >
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} margin={{ top: 8, right: 12, left: -18, bottom: 4 }}>
                   <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.25} />

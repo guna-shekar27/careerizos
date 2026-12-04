@@ -603,3 +603,112 @@ export function daysUntil(isoDate: string): number {
   const diff = target - Date.now();
   return Math.ceil(diff / (1000 * 60 * 60 * 24));
 }
+
+export interface SmartNextStep {
+  what: string;
+  why: string;
+  prerequisite: string;
+  estimatedEffort: string;
+  expectedOutcome: string;
+  actionLabel: string;
+  actionRoute: string;
+  category: "skill_gap" | "roadmap" | "project" | "opportunity" | "interview" | "teamly";
+}
+
+/**
+ * Deterministic Smart Next Step Engine: prioritizes one actionable,
+ * structured next step derived strictly from real student progress.
+ */
+export function computeSmartNextStep(account: AccountProfile): SmartNextStep {
+  const gaps = computeSkillGaps(account);
+  const criticalGap = gaps.find(g => g.priority === "critical" && g.gap >= 15) ?? gaps[0];
+  const nextMilestone = account.roadmap.find(m => !m.completed);
+  const activeProject = account.projects.find(p => p.status === "in_progress");
+  const plannedProject = account.projects.find(p => p.status === "planned");
+  const urgentOpp = account.opportunities
+    .filter(o => o.savedReminder)
+    .sort((a, b) => daysUntil(a.deadlineIso) - daysUntil(b.deadlineIso))[0];
+
+  if (urgentOpp && daysUntil(urgentOpp.deadlineIso) <= 10 && daysUntil(urgentOpp.deadlineIso) >= 0) {
+    const d = daysUntil(urgentOpp.deadlineIso);
+    return {
+      what: `Finalize submission for "${urgentOpp.title}" (${urgentOpp.organizer})`,
+      why: `Your saved deadline is in ${d} day${d === 1 ? "" : "s"}, and completing this adds verified external experience for ${account.activeCareerGoal.title}.`,
+      prerequisite: "Review eligibility requirements and confirm your project or team submission link.",
+      estimatedEffort: "2–4 hours",
+      expectedOutcome: "Submitted application or hackathon entry strengthening your external profile.",
+      actionLabel: "Open Opportunities Radar",
+      actionRoute: "/opportunities",
+      category: "opportunity",
+    };
+  }
+
+  if (criticalGap && criticalGap.gap >= 20) {
+    return {
+      what: `Close your ${criticalGap.skillName} gap (${criticalGap.currentLevel}% → ${criticalGap.targetLevel}%)`,
+      why: `${criticalGap.skillName} is marked ${criticalGap.priority} for ${account.activeCareerGoal.title} and directly raises both your Readiness Score and internship match rate.`,
+      prerequisite:
+        account.skills.length > 0
+          ? `Build on your existing foundation in ${account.skills[0].name} (${account.skills[0].level}%).`
+          : "Review core fundamentals in Learn & Upskill.",
+      estimatedEffort: `${Math.max(2, Math.min(8, Math.ceil(criticalGap.gap / 8)))} hours this week`,
+      expectedOutcome: `Measurable proficiency gain in ${criticalGap.skillName} backed by a passed practice quiz.`,
+      actionLabel: "Open Learn & Upskill",
+      actionRoute: "/learn",
+      category: "skill_gap",
+    };
+  }
+
+  if (activeProject) {
+    const remaining = activeProject.milestones.filter(m => !m.completed);
+    return {
+      what: `Complete next milestone on "${activeProject.title}"${remaining[0] ? `: ${remaining[0].title}` : ""}`,
+      why: `Shipping a finished capstone with clear deliverables is the highest-signal proof of readiness for ${account.activeCareerGoal.title}.`,
+      prerequisite: `Tech stack setup (${activeProject.techStack.slice(0, 3).join(", ")}).`,
+      estimatedEffort: "3–5 hours",
+      expectedOutcome: "Portfolio-ready milestone artifact that increases Build Studio & Readiness progress.",
+      actionLabel: "Open Build Studio",
+      actionRoute: "/studio",
+      category: "project",
+    };
+  }
+
+  if (nextMilestone) {
+    return {
+      what: `Advance roadmap milestone: "${nextMilestone.title}"`,
+      why: `This ${nextMilestone.priority}-priority milestone moves your ${account.activeCareerGoal.title} roadmap forward (${nextMilestone.timeline}).`,
+      prerequisite: nextMilestone.linkedSkill
+        ? `Working familiarity with ${nextMilestone.linkedSkill}.`
+        : "Review previous roadmap milestones.",
+      estimatedEffort: "2–3 hours",
+      expectedOutcome: nextMilestone.deliverable || "Completed roadmap checkpoint reflected in your Readiness Score.",
+      actionLabel: "Open Dynamic Roadmap",
+      actionRoute: "/roadmap",
+      category: "roadmap",
+    };
+  }
+
+  if (plannedProject) {
+    return {
+      what: `Start building "${plannedProject.title}" solo or with a Teamly squad`,
+      why: "Translating roadmap skills into shipped collaborative work builds verifiable evidence for internships.",
+      prerequisite: `Core concepts in ${plannedProject.targetSkills.slice(0, 2).join(" & ") || "your target stack"}.`,
+      estimatedEffort: "4–6 hours for initial prototype",
+      expectedOutcome: "Active project workspace with milestones and portfolio README.",
+      actionLabel: "Open Teamly Collaboration",
+      actionRoute: "/teamly",
+      category: "teamly",
+    };
+  }
+
+  return {
+    what: `Run a mock interview for ${account.activeCareerGoal.title}`,
+    why: "Practicing rubric-evaluated technical and behavioral answers turns strong skills into offers.",
+    prerequisite: "At least one completed project or roadmap milestone to reference as evidence.",
+    estimatedEffort: "30–45 minutes",
+    expectedOutcome: "Scored interview rubric with actionable upgrade feedback.",
+    actionLabel: "Open Mock Interview",
+    actionRoute: "/interview",
+    category: "interview",
+  };
+}

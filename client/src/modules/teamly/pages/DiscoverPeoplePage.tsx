@@ -166,6 +166,7 @@ export default function DiscoverPeoplePage() {
               className="h-8 w-48 text-xs"
             />
             <select
+              aria-label="Filter by experience level"
               value={experienceLevel}
               onChange={e =>
                 setExperienceLevel(
@@ -181,6 +182,7 @@ export default function DiscoverPeoplePage() {
             </select>
 
             <select
+              aria-label="Filter by collaboration mode"
               value={collaborationMode}
               onChange={e =>
                 setCollaborationMode(
@@ -197,6 +199,7 @@ export default function DiscoverPeoplePage() {
 
             {myTeamsQuery.data && myTeamsQuery.data.length > 0 && (
               <select
+                aria-label="Match candidates against target team"
                 value={targetTeamId}
                 onChange={e => setTargetTeamId(e.target.value)}
                 className="h-8 rounded-md border border-[var(--teamly)]/40 bg-background px-2.5 text-xs"
