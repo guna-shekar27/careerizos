@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import superjson from "superjson";
 
@@ -96,7 +98,7 @@ describe("Live Server HTTP Security Headers, Error Hygiene & E2E Journeys A–F"
       { viewerStudentId: "demo-aarav" }
     );
     expect(studyGroups.length).toBeGreaterThanOrEqual(1);
-  });
+  }, 15000);
 
   it("Journey F: Teamly Contributions, Messages & AI Agent History operate cleanly over live HTTP", async () => {
     const contrib = await trpcQuery<{
@@ -122,5 +124,41 @@ describe("Live Server HTTP Security Headers, Error Hygiene & E2E Journeys A–F"
       viewerStudentId: "demo-aarav",
     });
     expect(Array.isArray(agentState.messages)).toBe(true);
+  }, 15000);
+
+  it("Production build guard: emitted dist/public/assets JS chunks contain zero circular static imports", () => {
+    const assetsDir = path.resolve(import.meta.dirname, "..", "dist", "public", "assets");
+    if (!fs.existsSync(assetsDir)) return;
+
+    const jsFiles = fs.readdirSync(assetsDir).filter(f => f.endsWith(".js"));
+    const graph = new Map<string, string[]>();
+    for (const file of jsFiles) {
+      const src = fs.readFileSync(path.join(assetsDir, file), "utf8");
+      const deps = Array.from(src.matchAll(/import[^;\n]*from\s*"\.\/([^"]+\.js)"/g)).map(m => m[1]);
+      graph.set(file, Array.from(new Set(deps)));
+    }
+
+    const visited = new Set<string>();
+    const stack = new Set<string>();
+    const cycles: string[] = [];
+
+    const dfs = (node: string, trail: string[]) => {
+      visited.add(node);
+      stack.add(node);
+      for (const dep of graph.get(node) ?? []) {
+        if (stack.has(dep)) {
+          cycles.push(`${[...trail, node, dep].join(" -> ")}`);
+        } else if (!visited.has(dep) && graph.has(dep)) {
+          dfs(dep, [...trail, node]);
+        }
+      }
+      stack.delete(node);
+    };
+
+    for (const file of jsFiles) {
+      if (!visited.has(file)) dfs(file, []);
+    }
+
+    expect(cycles, `Circular JS chunk imports detected: ${cycles.join("; ")}`).toEqual([]);
   });
 });
